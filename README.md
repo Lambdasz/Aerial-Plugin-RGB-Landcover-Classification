@@ -1,34 +1,54 @@
-# Module 8 — RGB Land-Cover Classification Plugin (DeepLabV3+)
+# RGB Land-Cover Classification (DeepLabV3+)
 
-This plugin classifies visible land-cover types from standard RGB aerial imagery using a DeepLabV3+ semantic-segmentation model supporting `resnet101` and `xception` encoders.
+An Aerial Analytics Platform plugin that classifies visible land-cover types in RGB aerial imagery
+with a DeepLabV3+ segmentation model. It runs as a Rust binary and performs inference through ONNX
+Runtime; the earlier Python code remains only as training and export tooling.
 
-## Model requirement
+- **Plugin ID:** `rgb-landcover-classification`
+- **Version:** 1.3.0
+- **Runtime:** Rust binary (`bin/rgb-landcover-classification`), ONNX Runtime
 
-The repository does not contain trained weights or a labelled aerial dataset. Put trained weights at the path given by `weights_path` (default: `models/deeplabv3plus_resnet101.pt`). The plugin never pretends that an untrained model is production-ready: inference exits with a structured failure when weights are missing.
+## Install
 
-## Contract
+1. Download `rgb-landcover-classification-1.3.0-<os>-<arch>.zip` from the
+   [release page](https://github.com/Lambdasz/Aerial-Plugin-RGB-Landcover-Classification/releases/tag/v1.3.0).
+2. In the app, open **Plugin Manager**, choose **Install plugin**, and pick the ZIP.
+3. Confirm the model download. The app stores `models/deeplabv3plus_resnet101.onnx` under its own
+   data folder and passes it to every run as `AAP_PLUGIN_ASSETS_DIR`.
+
+The repository contains no trained weights. A run without them, or a binary built without the
+`onnx` feature, reports *unhealthy* instead of pretending to classify.
+
+## What it does
+
+Parameters include `backbone` (`resnet101` or `xception`), `weights_path`, `min_confidence`, the
+GSD and image-bounds overrides, tiling (`tile_size`, `tile_overlap`), a zonation grid and plot
+analysis inputs.
+
+Outputs are `result.yaml`, `mask.png`, `boundary.geojson`, `class_statistics.json`, and, when plots
+are supplied, `plot_analysis.json`. Boundaries are exact class contours, in pixel coordinates or
+WGS84 when the image is georeferenced.
+
+## Command line
 
 ```bash
-python main.py --healthcheck
-python main.py --input payload.yaml --output result.yaml
-python main.py --validate-parameters '{"backbone":"resnet101"}'
+./bin/rgb-landcover-classification --healthcheck
+./bin/rgb-landcover-classification --input payload.yaml --output result.yaml
 ```
 
-Outputs are `result.yaml`, `mask.png`, `boundary.geojson`, `class_statistics.json`, and (when `plots_json` is provided) `plot_analysis.json` in `output_dir`. The payload and result follow the platform's Module 2 execution contract.
+## Build from source
 
-The plugin emits `PROGRESS:{json}` lines for the Module 2 supervisor. Standard class metrics remain fixed so the declared `plugin.yaml` `outputs` contract is stable; custom classes are returned in `class_statistics.json`.
+This repository holds the plugin source used for the release. Build it from an
+[Aerial Analytics Platform](https://github.com/Lambdasz/Aerial-Analytics-Platform) checkout: the
+crate uses the shared `crates/aap-geo` path dependency and the `plugins:build` script, so a clone of
+this repository alone cannot build.
 
-## Features
+```bash
+git clone https://github.com/Lambdasz/Aerial-Analytics-Platform.git
+cd Aerial-Analytics-Platform
+npm run plugins:build
+```
 
-- **Georeference**: `image_bounds` parameter, else WGS84 `metadata.georeference`, else the app's `target.metadata.bounds` (Module 1's footprint, skipped when `gsd_m_per_px` is set), else the GPS point plus GSD. Footprint, AOI rasterization and `image_bounds` parsing come from the shared `aap-geo` crate (`crates/aap-geo`).
-- **Auto-GSD resolution**: Uses explicit `gsd_m_per_px` when provided; otherwise the app's per-image `target.metadata.gsd_m` (computed once by Module 1 at import); otherwise estimates GSD from WGS84 `target.metadata.georeference.bounds` and image resolution, from camera optics metadata (`relative_altitude` or `altitude`, `sensor_width_mm`, `focal_length_mm`), or from altitude with an assumed 60° horizontal field of view (the same assumption as the other RGB plugins; the legacy Python `core/scale.py` still assumes 78.8°).
-- **AOI masking**: Supports GeoJSON `Polygon`, `MultiPolygon` (including holes), and `geojson_bbox` in either pixel coordinates or WGS84 `[longitude, latitude]` when `target.metadata.georeference` is provided.
-- **Contour boundary vectorization**: Traces exact class contour polygons (with holes) into `boundary.geojson` (pixel coordinates by default, or transformed to `WGS84`/`EPSG:4326` when georeferenced).
-- **Plot-based land-cover analysis**: Pass a GeoJSON `FeatureCollection` or list of named plot polygons via `plots_json` to compute per-plot class composition, dominant class, and cross-plot comparison (`min_pct`, `max_pct`, `mean_pct`, `range_pct`, and rankings) in `plot_analysis.json`.
+## License
 
-## Backbones
-
-- `resnet101`: torchvision ResNet-101 encoder.
-- `xception`: timm Xception encoder (`timm:xception41` by default).
-
-Both require trained DeepLabV3+ weights matching the selected backbone and five output classes.
+GNU General Public License v3.0 or later. See [LICENSE.md](LICENSE.md).
