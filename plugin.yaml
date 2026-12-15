@@ -115,6 +115,17 @@ parameters:
       image has no GPS/georeference metadata so layers appear on Map Explorer.
     type: string
     default: ""
+  - name: timezone
+    label: Timezone
+    description: Timezone used for execution timestamps in output reports (default
+      WITA / Balikpapan UTC+8).
+    type: select
+    options:
+      - Asia/Makassar
+      - Asia/Jakarta
+      - Asia/Jayapura
+      - UTC
+    default: Asia/Makassar
 inputs:
   granularity: single_image
   supported_mime_types:
