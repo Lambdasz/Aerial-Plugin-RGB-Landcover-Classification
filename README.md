@@ -1,5 +1,9 @@
 # RGB Land-Cover Classification (DeepLabV3+)
 
+> [!WARNING]
+> This plugin was flagged in the project review (December 2026) and is not part of the platform's published release.
+> Use its results with care until the review's findings have been checked and fixed.
+
 This plugin classifies visible land-cover types from standard RGB aerial imagery with a DeepLabV3+
 semantic-segmentation model. It runs as a Rust binary and performs inference through ONNX Runtime
 (`onnx` cargo feature); the earlier Python implementation is kept only as training and export
