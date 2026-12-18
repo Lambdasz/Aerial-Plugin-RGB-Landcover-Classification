@@ -11,9 +11,9 @@ tooling.
 
 ## Install
 
-1. Build and pack the plugins from the repository root: `npm run plugins:build && npm run plugins:pack`.
-2. Open the **Plugin Manager** in the app and install
-   `plugins/dist/rgb-landcover-classification-1.4.0-<os>-<arch>.zip`.
+1. Download `rgb-landcover-classification-<version>-<os>-<arch>.zip` for your system from the
+   [Releases](https://github.com/Lambdasz/Aerial-Plugin-RGB-Landcover-Classification/releases) page.
+2. Open the **Plugin Manager** in the app and install that zip.
 3. Confirm the model download when the Plugin Manager asks for it. The app stores
    `models/deeplabv3plus_resnet101.onnx` under `<app-data-dir>/plugin_assets/rgb-landcover-classification/`
    and passes that folder to every run as `AAP_PLUGIN_ASSETS_DIR`.
@@ -21,11 +21,19 @@ tooling.
 The repository contains no trained weights. A run without the model, or a binary built without the
 `onnx` feature, reports _unhealthy_ in the health check instead of pretending to classify.
 
+## Releases
+
+Pushing a `v<version>` tag that matches `metadata.version` in `plugin.yaml` runs
+`.github/workflows/build.yml`, which tests the plugin and attaches the Linux, macOS and Windows zips
+to the release. `aap-geo` comes from the
+[Aerial Analytics Platform repository](https://github.com/Lambdasz/Aerial-Analytics-Platform) as a git dependency pinned to one commit;
+move the `rev` in `Cargo.toml` to pick up a newer version.
+
 ## Contract
 
 ```bash
-./plugins/rgb-landcover-classification/bin/rgb-landcover-classification --healthcheck
-./plugins/rgb-landcover-classification/bin/rgb-landcover-classification \
+./bin/rgb-landcover-classification --healthcheck
+./bin/rgb-landcover-classification \
   --input payload.yaml --output result.yaml
 ```
 
@@ -69,8 +77,9 @@ Both require trained DeepLabV3+ weights matching the selected backbone and the f
 ## Build and test
 
 ```bash
-npm run plugins:build
-cargo test --manifest-path plugins/rgb-landcover-classification/Cargo.toml
+cargo build --release --features onnx
+mkdir -p bin && cp target/release/rgb-landcover-classification bin/
+cargo test --features onnx
 ```
 
 A plain `cargo build` without `--features onnx` compiles the plugin but cannot run inference; the

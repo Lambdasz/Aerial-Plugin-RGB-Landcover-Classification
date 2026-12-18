@@ -23,7 +23,7 @@ onnx = ["dep:ort"]
 release-features = ["onnx"]
 
 [dependencies]
-aap-geo = { path = "../../crates/aap-geo" }
+aap-geo = { git = "https://github.com/Lambdasz/Aerial-Analytics-Platform", rev = "6f16a6b3904792d18b160774ecbdeca461b9d58d" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
